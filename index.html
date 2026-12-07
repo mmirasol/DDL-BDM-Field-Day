@@ -201,7 +201,7 @@ function render(){
 
   <section>
     <h2>Where each BDM is</h2>
-    <p class="sub">${isToday ? 'Against the clock (Melbourne/Sydney time). "Past" means the booking’s end time has gone by; the calendar does not record whether the visit happened.' : 'A summary of the day’s calendar.'}</p>
+    <p class="sub">${isToday ? 'Live against the clock (Melbourne/Sydney time) on today; a day summary for other days.' : 'A summary of the day’s calendar.'}</p>
     <div class="cards">${per.map(p => card(p.b, p.list, isToday, nowMin)).join('')}</div>
   </section>
 
@@ -245,7 +245,7 @@ function render(){
     <summary>About these numbers</summary>
     <p><b>Source.</b> Each BDM's GoHighLevel calendar: appointments on every calendar they own, plus blocked time (out of office, strategy days and similar). Cancelled appointments are left out. Refreshed every day at 8:00am Melbourne time.</p>
     <p><b>Type.</b> GoHighLevel has no type field, so the type is read from the booking title: Harvey Norman, Bing Lee, Bunnings and Mitre 10 are retail; calls and prospecting are calls & leads; out of office, planning, admin, warehouse and printing are admin & planning; everything else is trade & B2B.</p>
-    <p><b>Visits</b> are retail and trade bookings. <b>Hours booked</b> is the sum of calendar time, including all-day blocks. <b>Past</b> on today's cards means the end time has gone by; whether the visit happened is not in the calendar.</p>
+    <p><b>Visits</b> are retail and trade bookings. <b>Hours booked</b> is the sum of calendar time, including all-day blocks. <b>Done</b> on today's cards means the booking's end time has gone by; the calendar does not record whether the visit actually happened.</p>
   </details>
   <p class="asof">Data as of ${ASOF ? esc(ASOF.toLocaleString('en-AU', { timeZone: TZ, weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' })) + ' Melbourne time' : 'unknown'} · <button id="signout">Sign out</button></p>`;
 
@@ -275,7 +275,7 @@ function card(b, list, isToday, nowMin){
   const pctDone = list.length ? Math.round(past / list.length * 100) : 0;
   return `<div class="card"><div class="who"><div class="av" style="background:${b.color}">${ini}</div><div><div class="nm">${esc(b.name)}</div><div class="ter">${esc(b.territory)}</div></div></div>
     ${pill}<div class="line1">${esc(l1)}</div><div class="line2">${esc(l2)}</div>
-    ${isToday ? `<div class="prog"><b style="width:${pctDone}%"></b></div><div class="foot"><span>${past} of ${list.length} past</span><span>${hrs(booked)} h booked</span></div>`
+    ${isToday ? `<div class="prog"><b style="width:${pctDone}%"></b></div><div class="foot"><span>${past} of ${list.length} done</span><span>${hrs(booked)} h booked</span></div>`
               : `<div class="foot" style="margin-top:12px"><span>${visits} visit${visits===1?'':'s'}</span><span>${hrs(booked)} h booked</span></div>`}
   </div>`;
 }
