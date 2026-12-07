@@ -24,8 +24,10 @@ The workflow's **Refresh now** webhook runs the same pull on demand.
 
 ## Who can see it
 
-Add a login: create the user in Supabase Auth (Other-Dashboard), then
-`insert into bdm_viewer (email) values ('name@example.com');`
+Anyone with the password. The page signs in as one shared Supabase account,
+`bdm-field-day@digitaldoorlocks.com.au`, so people type only the password. That account is the only
+entry in `bdm_viewer`. To set or change the password, run `python3 set_password.py` on Mark's Mac;
+it prompts for it and saves it nowhere else.
 
 ## Adding a BDM
 

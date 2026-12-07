@@ -94,6 +94,7 @@ details{font-size:13px;color:var(--text-secondary)} details p{margin:6px 0}
 const SUPABASE_URL = 'https://tfpgywqmwnjesesfcmcg.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_j6MIouzm484dXuHqH76JNw_39ol8cBx';
 const TZ = 'Australia/Melbourne';
+const ACCOUNT = 'bdm-field-day@digitaldoorlocks.com.au';   // one shared sign-in; people type only the password
 
 // The four BDMs. A new BDM is added here and in the n8n workflow's "Window and BDMs" node.
 const BDMS = [
@@ -300,7 +301,7 @@ async function load(){
     client.from('bdm_sync').select('ran_at').order('id', { ascending: false }).limit(1),
   ]);
   if (error){ app.innerHTML = `<p class="err">Could not load bookings: ${esc(error.message)}</p>`; return; }
-  if (!data.length && !(sync && sync.length)){ app.innerHTML = '<div class="signin"><p>This login does not have access to the BDM calendars. Ask Mark to add it.</p><button id="signout">Sign out</button></div>'; document.getElementById('signout').onclick = async () => { await client.auth.signOut(); signIn(); }; return; }
+  if (!data.length && !(sync && sync.length)){ app.innerHTML = '<div class="signin"><p>This sign-in does not have access to the BDM calendars.</p><button id="signout">Sign out</button></div>'; document.getElementById('signout').onclick = async () => { await client.auth.signOut(); signIn(); }; return; }
   ROWS = prep(data);
   ASOF = sync && sync[0] ? new Date(sync[0].ran_at) : null;
   TODAY = dayKey(new Date());
@@ -309,13 +310,13 @@ async function load(){
 }
 function signIn(msg){
   document.getElementById('app').innerHTML = `<form class="signin" id="f"><p class="eyebrow">DDL Group</p><h1 style="font-size:22px">BDM Field Day</h1>
-    <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <input type="text" name="username" value="${ACCOUNT}" autocomplete="username" hidden>
     <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
     ${msg ? `<p class="err">${esc(msg)}</p>` : ''}<button type="submit">Sign in</button></form>`;
   document.getElementById('f').onsubmit = async ev => {
     ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; b.textContent = 'Signing in…';
-    const { error } = await client.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value });
-    if (error) return signIn(error.message);
+    const { error } = await client.auth.signInWithPassword({ email: ACCOUNT, password: document.getElementById('pw').value });
+    if (error) return signIn(/invalid/i.test(error.message) ? 'Wrong password.' : error.message);
     load();
   };
 }
