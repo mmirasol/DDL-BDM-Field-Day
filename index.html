@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BDM Field Day · DDL</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f7f7f5; --surface-1:#ffffff; --border:#e6e6e1; --grid:#ededea;
+  --text-primary:#191919; --text-secondary:#666666; --text-tertiary:#8a8a86;
+  --retail:#257de0; --trade:#f47230; --calls:#00b894; --admin:#f2a600;
+  --track:#f1f1ee; --accent:#191919; --critical:#c42b2b; --good:#0b7a1f; --warn:#8a5a00;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 48px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary);margin:0 0 6px}
+h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0 0 6px}
+.lede{color:var(--text-secondary);margin:0;max-width:620px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.days{display:flex;align-items:center;gap:4px;background:var(--surface-1);border:1px solid var(--border);border-radius:999px;padding:4px}
+.days button{border:0;background:none;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;color:var(--text-secondary);cursor:pointer;white-space:nowrap}
+.days button.on{background:var(--accent);color:#fff}
+.days button .t{font-size:10px;letter-spacing:.06em;margin-left:4px;text-transform:uppercase}
+.days .wk{font-size:16px;padding:6px 10px;color:var(--text-primary)}
+.days button:disabled{opacity:.3;cursor:default}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0 30px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.tile .k{font-size:13px;color:var(--text-secondary)}
+.tile .v{font:500 34px/1.15 Georgia,serif;margin:6px 0 2px}
+.tile .s{font-size:12px;color:var(--text-tertiary)}
+h2{font-size:17px;font-weight:600;margin:0 0 2px}
+.sub{font-size:13px;color:var(--text-secondary);margin:0 0 12px}
+section{margin-bottom:30px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px}
+.who{display:flex;gap:10px;align-items:center}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:600;flex:none}
+.nm{font-weight:600;font-size:14px}.ter{font-size:12px;color:var(--text-secondary)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;margin:10px 0 8px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--text-tertiary)}
+.pill.live i{background:var(--good)} .pill.none i{background:var(--critical)} .pill.away i{background:var(--admin)}
+.line1{font-size:14px;font-weight:500}.line2{font-size:12px;color:var(--text-secondary);margin-top:2px;min-height:17px}
+.prog{height:4px;background:var(--track);border-radius:2px;margin:12px 0 6px;overflow:hidden}
+.prog b{display:block;height:100%;background:var(--accent);border-radius:2px}
+.foot{display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:16px}
+.tl{position:relative}
+.tl .axis{position:relative;height:20px;margin-left:120px;font-size:11px;color:var(--text-tertiary)}
+.tl .axis span{position:absolute;transform:translateX(-50%)}
+.tl .row{display:flex;align-items:center;height:38px}
+.tl .lab{width:120px;font-size:13px;flex:none}
+.tl .lane{position:relative;flex:1;height:28px;background:var(--track);border-radius:4px}
+.tl .gl{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--grid)}
+.tl .now{position:absolute;top:-8px;bottom:-8px;width:2px;background:var(--critical);z-index:3}
+.bar{position:absolute;top:2px;bottom:2px;border-radius:4px;color:#fff;font-size:11px;line-height:24px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;box-shadow:0 0 0 2px var(--track)}
+.bar.past{opacity:.55}
+.empty{font-size:12px;color:var(--text-tertiary);line-height:28px;padding-left:10px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.wk .row{display:flex;align-items:center;gap:10px;height:34px}
+.wk .lab{width:110px;font-size:13px;flex:none}
+.wk .stack{display:flex;gap:2px;height:22px;flex:1}
+.wk .stack div{color:#fff;font-size:11px;display:grid;place-items:center;min-width:0;overflow:hidden}
+.wk .stack div:first-child{border-radius:4px 0 0 4px}.wk .stack div:last-child{border-radius:0 4px 4px 0}
+.wk .stack div:only-child{border-radius:4px}
+.wk .tot{width:28px;font-size:12px;color:var(--text-secondary);text-align:right}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:500;color:var(--text-secondary);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--border)}
+td{padding:7px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+td .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.st{font-size:11px;color:var(--text-secondary)}
+details{font-size:13px;color:var(--text-secondary)} details p{margin:6px 0}
+.asof{text-align:center;font-size:12px;color:var(--text-tertiary);margin-top:26px}
+.asof button{border:0;background:none;color:var(--text-secondary);text-decoration:underline;cursor:pointer;font:inherit}
+#tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;max-width:280px;z-index:10;display:none}
+.signin{max-width:380px;margin:60px auto;background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:22px}
+.signin label{display:block;font-size:13px;color:var(--text-secondary);margin:12px 0 4px}
+.signin input{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:6px;font:inherit}
+.signin button{width:100%;margin-top:16px;padding:10px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:inherit;cursor:pointer}
+.err{color:var(--critical);font-size:13px;margin-top:10px}
+@media (max-width:860px){.tiles,.cards{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.tl .lab{width:80px}.tl .axis{margin-left:80px}}
+@media (max-width:520px){.tiles,.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="tip"></div>
+<script>
+const SUPABASE_URL = 'https://tfpgywqmwnjesesfcmcg.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_j6MIouzm484dXuHqH76JNw_39ol8cBx';
+const TZ = 'Australia/Melbourne';
+
+// The four BDMs. A new BDM is added here and in the n8n workflow's "Window and BDMs" node.
+const BDMS = [
+  { name: 'Nathan Salman', short: 'Nathan',  territory: 'Sydney North-West',            color: '#d9488b' },
+  { name: 'Brett Gordon',  short: 'Brett',   territory: 'Melbourne East & South-East',  color: '#1f7a3a' },
+  { name: 'Cameron Levy',  short: 'Cameron', territory: 'Melbourne North & West',       color: '#6a4ce2' },
+  { name: 'Husain Ali',    short: 'Husain',  territory: 'Sydney South & West',          color: '#d33a3a' },
+];
+const CATS = [
+  { id: 'retail', label: 'Retail store',     color: 'var(--retail)', visit: true },
+  { id: 'trade',  label: 'Trade & B2B',      color: 'var(--trade)',  visit: true },
+  { id: 'calls',  label: 'Calls & leads',    color: 'var(--calls)',  visit: false },
+  { id: 'admin',  label: 'Admin & planning', color: 'var(--admin)',  visit: false },
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+
+// Type is read from the booking title; GHL has no type field.
+function categorise(title){
+  const t = (title || '').toLowerCase();
+  if (/out of office|holiday|leave|strategy|admin|planning|review|research|warehouse|pickup|pick-up|printing|officeworks|internal|setup|showroom|collect|catch up|kennards/.test(t)) return 'admin';
+  if (/\bcalls?\b|prospecting|check up - calls|leads?\b/.test(t)) return 'calls';
+  if (/^retail\b|harvey norman|\bhn\b|bing lee|bunnings|mitre 10|\bm10\b|m 10\b/.test(t)) return 'retail';
+  return 'trade';
+}
+function cleanTitle(t){ return (t || '').replace(/\s+[–-]\s+(visit|revisit)$/i, '').replace(/^(retail|b2b)\s+-\s+/i, '').trim(); }
+
+// ---------- time helpers (all display in Melbourne time) ----------
+const fmtParts = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23', weekday:'short' });
+function parts(d){ return Object.fromEntries(fmtParts.formatToParts(d).map(p => [p.type, p.value])); }
+function dayKey(d){ const p = parts(d); return `${p.year}-${p.month}-${p.day}`; }
+function minsOfDay(d){ const p = parts(d); return (+p.hour) * 60 + (+p.minute); }
+function addDays(key, n){ const [y,m,d] = key.split('-').map(Number); const x = new Date(Date.UTC(y, m-1, d + n)); return x.toISOString().slice(0,10); }
+function weekday(key){ const [y,m,d] = key.split('-').map(Number); return (new Date(Date.UTC(y,m-1,d)).getUTCDay() + 6) % 7; }
+function mondayOf(key){ return addDays(key, -weekday(key)); }
+function label(key, opts){ const [y,m,d] = key.split('-').map(Number); return new Date(Date.UTC(y,m-1,d,12)).toLocaleDateString('en-AU', { timeZone:'UTC', ...opts }); }
+function clock(min){ const h = Math.floor(min/60), m = min % 60, ap = h >= 12 ? 'pm' : 'am', hh = ((h + 11) % 12) + 1; return m ? `${hh}:${String(m).padStart(2,'0')}${ap}` : `${hh}${ap}`; }
+function hrs(min){ const h = min/60; return (Math.round(h*10)/10).toString().replace(/\.0$/,''); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- state ----------
+let client, ROWS = [], ASOF = null, TODAY = dayKey(new Date()), SEL = null;
+
+function prep(raw){
+  return raw.filter(r => r.status !== 'cancelled' && r.status !== 'invalid').map(r => {
+    const s = new Date(r.start_at), e = new Date(r.end_at);
+    const day = dayKey(s), sm = minsOfDay(s);
+    let em = dayKey(e) === day ? minsOfDay(e) : 24*60;
+    if (em <= sm) em = sm + 15;
+    const cat = categorise(r.title);
+    return { ...r, s, e, day, sm, em, mins: em - sm, cat, visit: CAT[cat].visit, name: cleanTitle(r.title) };
+  }).sort((a,b) => a.s - b.s);
+}
+
+function render(){
+  const app = document.getElementById('app');
+  const mon = mondayOf(SEL);
+  const week = [0,1,2,3,4].map(i => addDays(mon, i));
+  const day = ROWS.filter(r => r.day === SEL);
+  const visits = day.filter(r => r.visit);
+  const inField = new Set(visits.map(r => r.bdm)).size;
+  const isToday = SEL === TODAY;
+  const nowMin = minsOfDay(new Date());
+  const minDay = ROWS.length ? ROWS[0].day : TODAY, maxDay = ROWS.length ? ROWS[ROWS.length-1].day : TODAY;
+
+  const per = BDMS.map(b => ({ b, list: day.filter(r => r.bdm === b.name) }));
+  const lead = per.map(p => ({ p, v: p.list.filter(r => r.visit).length })).sort((a,b) => b.v - a.v)[0];
+  const noneBooked = per.filter(p => !p.list.length).map(p => p.b.short);
+  const noVisits = per.filter(p => p.list.length && !p.list.some(r => r.visit)).map(p => p.b.short);
+  let lede = `${day.length} booking${day.length === 1 ? '' : 's'} across the team on ${label(SEL,{weekday:'short',day:'numeric',month:'short'})}.`;
+  if (lead && lead.v) lede += ` ${lead.p.b.short} has the most visits (${lead.v}).`;
+  if (noVisits.length) lede += ` ${noVisits.join(' and ')} ${noVisits.length > 1 ? 'have' : 'has'} no visits booked.`;
+  if (noneBooked.length) lede += ` ${noneBooked.join(' and ')} ${noneBooked.length > 1 ? 'have' : 'has'} nothing booked.`;
+
+  // timeline bounds
+  const lo = Math.min(8*60, ...day.map(r => Math.floor(r.sm/60)*60));
+  const hi = Math.max(17*60, ...day.map(r => Math.ceil(r.em/60)*60));
+  const pct = m => ((m - lo) / (hi - lo) * 100).toFixed(3) + '%';
+  const hours = []; for (let m = lo; m <= hi; m += 60) hours.push(m);
+
+  // week totals
+  const wk = ROWS.filter(r => r.day >= week[0] && r.day <= week[4]);
+  const wkMax = Math.max(1, ...BDMS.map(b => wk.filter(r => r.bdm === b.name).length));
+
+  app.innerHTML = `
+  <div class="top">
+    <div>
+      <p class="eyebrow">DDL Group · BDM calendars · GoHighLevel</p>
+      <h1>BDM Field Day — ${esc(label(SEL,{weekday:'short',day:'numeric',month:'short'}))}${isToday ? ' (today)' : ''}</h1>
+      <p class="lede">${esc(lede)}</p>
+    </div>
+    <div class="days" role="tablist">
+      <button class="wk" data-wk="-7" ${addDays(mon,-1) < minDay ? 'disabled' : ''} aria-label="Previous week">‹</button>
+      ${week.map(k => `<button data-day="${k}" class="${k === SEL ? 'on' : ''}">${esc(label(k,{weekday:'short',day:'numeric'}))}${k === TODAY ? '<span class="t">today</span>' : ''}</button>`).join('')}
+      <button class="wk" data-wk="7" ${addDays(mon,7) > maxDay ? 'disabled' : ''} aria-label="Next week">›</button>
+    </div>
+  </div>
+
+  <div class="tiles">
+    ${tile('Appointments booked', day.length, 'All four BDMs, selected day')}
+    ${tile('Store & trade visits', visits.length, 'Face-to-face, out of the office')}
+    ${tile('Hours booked', hrs(day.reduce((a,r) => a + r.mins, 0)), 'Sum of calendar time')}
+    ${tile('BDMs in the field', inField, 'With at least one visit, of ' + BDMS.length)}
+  </div>
+
+  <section>
+    <h2>Where each BDM is</h2>
+    <p class="sub">${isToday ? 'Against the clock (Melbourne/Sydney time). "Past" means the booking’s end time has gone by; the calendar does not record whether the visit happened.' : 'A summary of the day’s calendar.'}</p>
+    <div class="cards">${per.map(p => card(p.b, p.list, isToday, nowMin)).join('')}</div>
+  </section>
+
+  <section>
+    <h2>The day, hour by hour</h2>
+    <p class="sub">Each bar is a calendar booking. Hover or tap for details.</p>
+    <div class="panel tl">
+      <div class="axis">${hours.map(m => `<span style="left:${pct(m)}">${clock(m)}</span>`).join('')}</div>
+      ${per.map(p => `<div class="row"><div class="lab">${esc(p.b.name)}</div><div class="lane">
+        ${hours.map(m => `<div class="gl" style="left:${pct(m)}"></div>`).join('')}
+        ${isToday && nowMin >= lo && nowMin <= hi ? `<div class="now" style="left:${pct(nowMin)}" title="Now"></div>` : ''}
+        ${p.list.length ? p.list.map(r => `<div class="bar${isToday && r.em <= nowMin ? ' past' : ''}" data-id="${esc(r.id)}" style="left:${pct(r.sm)};width:calc(${pct(r.em)} - ${pct(r.sm)});background:${CAT[r.cat].color}">${esc(r.name)}</div>`).join('') : '<div class="empty">Nothing booked</div>'}
+      </div></div>`).join('')}
+      ${legend()}
+    </div>
+  </section>
+
+  <div class="two">
+    <section>
+      <h2>How the week is spent</h2>
+      <p class="sub">Bookings ${esc(label(week[0],{weekday:'short',day:'numeric'}))} – ${esc(label(week[4],{weekday:'short',day:'numeric',month:'short'}))} by type.</p>
+      <div class="panel wk">
+        ${BDMS.map(b => { const l = wk.filter(r => r.bdm === b.name); return `<div class="row"><div class="lab">${esc(b.name)}</div>
+          <div class="stack" style="flex:0 0 calc((100% - 150px) * ${l.length / wkMax})">${CATS.map(c => { const n = l.filter(r => r.cat === c.id).length; return n ? `<div data-tip="${esc(b.short + ': ' + n + ' ' + c.label)}" style="flex:${n};background:${c.color}">${n}</div>` : ''; }).join('')}</div>
+          <div class="tot">${l.length}</div></div>`; }).join('')}
+        ${legend()}
+      </div>
+    </section>
+    <section>
+      <h2>Bookings on ${esc(label(SEL,{weekday:'short',day:'numeric',month:'short'}))}</h2>
+      <p class="sub">In time order.</p>
+      <div class="panel" style="padding:6px 8px">
+        ${day.length ? `<table><thead><tr><th>Time</th><th>BDM</th><th>Booking</th><th>Type</th></tr></thead><tbody>
+          ${day.map(r => `<tr><td style="white-space:nowrap">${clock(r.sm)}–${clock(r.em)}</td><td>${esc(short(r.bdm))}</td><td>${esc(r.name)}${r.status && r.status !== 'confirmed' ? ` <span class="st">(${esc(r.status)})</span>` : ''}</td><td style="white-space:nowrap"><span class="dot" style="background:${CAT[r.cat].color}"></span>${esc(CAT[r.cat].label)}</td></tr>`).join('')}
+        </tbody></table>` : '<p class="sub" style="padding:10px">No bookings.</p>'}
+      </div>
+    </section>
+  </div>
+
+  <details>
+    <summary>About these numbers</summary>
+    <p><b>Source.</b> Each BDM's GoHighLevel calendar: appointments on every calendar they own, plus blocked time (out of office, strategy days and similar). Cancelled appointments are left out. Refreshed every day at 8:00am Melbourne time.</p>
+    <p><b>Type.</b> GoHighLevel has no type field, so the type is read from the booking title: Harvey Norman, Bing Lee, Bunnings and Mitre 10 are retail; calls and prospecting are calls & leads; out of office, planning, admin, warehouse and printing are admin & planning; everything else is trade & B2B.</p>
+    <p><b>Visits</b> are retail and trade bookings. <b>Hours booked</b> is the sum of calendar time, including all-day blocks. <b>Past</b> on today's cards means the end time has gone by; whether the visit happened is not in the calendar.</p>
+  </details>
+  <p class="asof">Data as of ${ASOF ? esc(ASOF.toLocaleString('en-AU', { timeZone: TZ, weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' })) + ' Melbourne time' : 'unknown'} · <button id="signout">Sign out</button></p>`;
+
+  app.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { SEL = b.dataset.day; render(); });
+  app.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { SEL = addDays(mondayOf(SEL), +b.dataset.wk); render(); });
+  const so = document.getElementById('signout'); if (so) so.onclick = async () => { await client.auth.signOut(); signIn(); };
+  wireTips(day);
+}
+function short(n){ return (BDMS.find(b => b.name === n) || {}).short || n; }
+function tile(k, v, s){ return `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`; }
+function legend(){ return `<div class="legend">${CATS.map(c => `<span><i style="background:${c.color}"></i>${esc(c.label)}</span>`).join('')}</div>`; }
+function card(b, list, isToday, nowMin){
+  const ini = b.name.split(' ').map(w => w[0]).join('');
+  const booked = list.reduce((a,r) => a + r.mins, 0);
+  const visits = list.filter(r => r.visit).length;
+  let pill, l1 = '', l2 = '';
+  if (!list.length){ pill = '<span class="pill none"><i></i>Nothing booked</span>'; l1 = 'No calendar bookings for this day.'; }
+  else if (!isToday){ pill = `<span class="pill"><i></i>${list.length} booking${list.length>1?'s':''}</span>`; l1 = `${clock(list[0].sm)} – ${clock(Math.max(...list.map(r => r.em)))}`; l2 = [...new Set(list.map(r => CAT[r.cat].label))].join(' · '); }
+  else {
+    const cur = list.find(r => r.sm <= nowMin && r.em > nowMin), next = list.find(r => r.sm > nowMin);
+    if (nowMin < list[0].sm){ pill = '<span class="pill"><i></i>Day not started</span>'; l1 = `First booking at ${clock(list[0].sm)}`; l2 = `Next: ${list[0].name} at ${clock(list[0].sm)}`; }
+    else if (cur){ pill = `<span class="pill ${cur.visit ? 'live' : 'away'}"><i></i>Booked now</span>`; l1 = cur.name; l2 = next ? `Next: ${next.name} at ${clock(next.sm)}` : `Until ${clock(cur.em)}`; }
+    else if (next){ pill = '<span class="pill"><i></i>Between bookings</span>'; l1 = `Next: ${next.name}`; l2 = `at ${clock(next.sm)}`; }
+    else { pill = '<span class="pill"><i></i>Day finished</span>'; l1 = `Last booking ended ${clock(Math.max(...list.map(r => r.em)))}`; }
+  }
+  const past = isToday ? list.filter(r => r.em <= nowMin).length : 0;
+  const pctDone = list.length ? Math.round(past / list.length * 100) : 0;
+  return `<div class="card"><div class="who"><div class="av" style="background:${b.color}">${ini}</div><div><div class="nm">${esc(b.name)}</div><div class="ter">${esc(b.territory)}</div></div></div>
+    ${pill}<div class="line1">${esc(l1)}</div><div class="line2">${esc(l2)}</div>
+    ${isToday ? `<div class="prog"><b style="width:${pctDone}%"></b></div><div class="foot"><span>${past} of ${list.length} past</span><span>${hrs(booked)} h booked</span></div>`
+              : `<div class="foot" style="margin-top:12px"><span>${visits} visit${visits===1?'':'s'}</span><span>${hrs(booked)} h booked</span></div>`}
+  </div>`;
+}
+function wireTips(day){
+  const tip = document.getElementById('tip');
+  const show = (ev, html) => { tip.innerHTML = html; tip.style.display = 'block'; const x = Math.min(ev.clientX + 12, innerWidth - 290); tip.style.left = x + 'px'; tip.style.top = (ev.clientY + 14) + 'px'; };
+  const hide = () => tip.style.display = 'none';
+  document.querySelectorAll('.bar').forEach(el => {
+    const r = day.find(x => x.id === el.dataset.id); if (!r) return;
+    const h = `<b>${esc(r.name)}</b><br>${esc(r.bdm)} · ${clock(r.sm)}–${clock(r.em)}<br>${esc(CAT[r.cat].label)}${r.status ? ' · ' + esc(r.status) : ''}${r.kind === 'blocked' ? ' · blocked time' : ''}${r.address ? '<br>' + esc(r.address) : ''}`;
+    el.onmousemove = ev => show(ev, h); el.onmouseleave = hide; el.onclick = ev => show(ev, h);
+  });
+  document.querySelectorAll('[data-tip]').forEach(el => { el.onmousemove = ev => show(ev, esc(el.dataset.tip)); el.onmouseleave = hide; });
+}
+
+// ---------- data + auth ----------
+async function load(){
+  const app = document.getElementById('app');
+  app.innerHTML = '<p class="sub">Loading…</p>';
+  const from = new Date(Date.now() - 45*86400000).toISOString();
+  const [{ data, error }, { data: sync }] = await Promise.all([
+    client.from('bdm_booking').select('id,kind,bdm,title,start_at,end_at,status,address').gte('start_at', from).order('start_at').limit(5000),
+    client.from('bdm_sync').select('ran_at').order('id', { ascending: false }).limit(1),
+  ]);
+  if (error){ app.innerHTML = `<p class="err">Could not load bookings: ${esc(error.message)}</p>`; return; }
+  if (!data.length && !(sync && sync.length)){ app.innerHTML = '<div class="signin"><p>This login does not have access to the BDM calendars. Ask Mark to add it.</p><button id="signout">Sign out</button></div>'; document.getElementById('signout').onclick = async () => { await client.auth.signOut(); signIn(); }; return; }
+  ROWS = prep(data);
+  ASOF = sync && sync[0] ? new Date(sync[0].ran_at) : null;
+  TODAY = dayKey(new Date());
+  if (!SEL){ const wd = weekday(TODAY); SEL = wd > 4 ? addDays(mondayOf(TODAY), 7) : TODAY; }
+  render();
+}
+function signIn(msg){
+  document.getElementById('app').innerHTML = `<form class="signin" id="f"><p class="eyebrow">DDL Group</p><h1 style="font-size:22px">BDM Field Day</h1>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}<button type="submit">Sign in</button></form>`;
+  document.getElementById('f').onsubmit = async ev => {
+    ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; b.textContent = 'Signing in…';
+    const { error } = await client.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value });
+    if (error) return signIn(error.message);
+    load();
+  };
+}
+(async () => {
+  if (window.__BDM_PREVIEW){ ROWS = prep(window.__BDM_PREVIEW.rows); ASOF = new Date(window.__BDM_PREVIEW.asof); TODAY = window.__BDM_PREVIEW.today || TODAY; SEL = window.__BDM_PREVIEW.sel || TODAY; render(); return; }
+  client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const { data } = await client.auth.getSession();
+  if (data.session) load(); else signIn();
+  setInterval(() => { if (ROWS.length && SEL === TODAY) render(); }, 60000);
+})();
+</script>
+</body>
+</html>
