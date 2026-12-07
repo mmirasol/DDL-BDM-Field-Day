@@ -42,6 +42,7 @@ section{margin-bottom:30px}
 .nm{font-weight:600;font-size:14px}.ter{font-size:12px;color:var(--text-secondary)}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;margin:10px 0 8px}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--text-tertiary)}
+.pill.wait{border-color:#8a5a00;color:#6b4600}.pill.wait i{background:#8a5a00}
 .pill.live i{background:var(--good)} .pill.none i{background:var(--critical)} .pill.away i{background:var(--admin)}
 .line1{font-size:14px;font-weight:500}.line2{font-size:12px;color:var(--text-secondary);margin-top:2px;min-height:17px}
 .prog{height:4px;background:var(--track);border-radius:2px;margin:12px 0 6px;overflow:hidden}
@@ -119,6 +120,20 @@ function categorise(title){
   if (/^retail\b|harvey norman|\bhn\b|bing lee|bunnings|mitre 10|\bm10\b|m 10\b/.test(t)) return 'retail';
   return 'trade';
 }
+function activity(title){
+  const t = (title || '').toLowerCase();
+  if (/out of office|holiday|leave/.test(t)) return 'Out of office';
+  if (/strategy|planning|research|review/.test(t)) return 'Planning';
+  if (/admin|warehouse|pickup|pick-up|printing|officeworks|internal|setup|showroom|collect|kennards|catch up/.test(t)) return 'Admin';
+  if (/\bcalls?\b/.test(t)) return 'Calls';
+  if (/prospecting|initial contact/.test(t)) return 'Prospecting';
+  if (/meeting/.test(t)) return 'Meeting';
+  if (/harvey norman|\bhn\b/.test(t)) return /project|proejct/.test(t) ? 'Harvey Norman project' : /rollout/.test(t) ? 'Harvey Norman rollout' : 'Harvey Norman visit';
+  if (/bing lee/.test(t)) return 'Bing Lee visit';
+  if (/bunnings/.test(t)) return 'Bunnings visit';
+  if (/mitre 10|\bm10\b|\bm 10\b/.test(t)) return 'Mitre 10 visit';
+  return 'Trade visit';
+}
 function cleanTitle(t){ return (t || '').replace(/\s+[–-]\s+(visit|revisit)$/i, '').replace(/^(retail|b2b)\s+-\s+/i, '').trim(); }
 
 // ---------- time helpers (all display in Melbourne time) ----------
@@ -129,6 +144,7 @@ function minsOfDay(d){ const p = parts(d); return (+p.hour) * 60 + (+p.minute); 
 function addDays(key, n){ const [y,m,d] = key.split('-').map(Number); const x = new Date(Date.UTC(y, m-1, d + n)); return x.toISOString().slice(0,10); }
 function weekday(key){ const [y,m,d] = key.split('-').map(Number); return (new Date(Date.UTC(y,m-1,d)).getUTCDay() + 6) % 7; }
 function mondayOf(key){ return addDays(key, -weekday(key)); }
+function dlabel(key){ return label(key,{weekday:'short'}) + ' ' + label(key,{day:'numeric'}) + ' ' + label(key,{month:'short'}); }
 function label(key, opts){ const [y,m,d] = key.split('-').map(Number); return new Date(Date.UTC(y,m-1,d,12)).toLocaleDateString('en-AU', { timeZone:'UTC', ...opts }); }
 function clock(min){ const h = Math.floor(min/60), m = min % 60, ap = h >= 12 ? 'pm' : 'am', hh = ((h + 11) % 12) + 1; return m ? `${hh}:${String(m).padStart(2,'0')}${ap}` : `${hh}${ap}`; }
 function hrs(min){ const h = min/60; return (Math.round(h*10)/10).toString().replace(/\.0$/,''); }
@@ -144,7 +160,7 @@ function prep(raw){
     let em = dayKey(e) === day ? minsOfDay(e) : 24*60;
     if (em <= sm) em = sm + 15;
     const cat = categorise(r.title);
-    return { ...r, s, e, day, sm, em, mins: em - sm, cat, visit: CAT[cat].visit, name: cleanTitle(r.title) };
+    return { ...r, s, e, day, sm, em, mins: em - sm, cat, act: activity(r.title), visit: CAT[cat].visit, name: cleanTitle(r.title) };
   }).sort((a,b) => a.s - b.s);
 }
 
@@ -163,9 +179,9 @@ function render(){
   const lead = per.map(p => ({ p, v: p.list.filter(r => r.visit).length })).sort((a,b) => b.v - a.v)[0];
   const noneBooked = per.filter(p => !p.list.length).map(p => p.b.short);
   const noVisits = per.filter(p => p.list.length && !p.list.some(r => r.visit)).map(p => p.b.short);
-  let lede = `${day.length} booking${day.length === 1 ? '' : 's'} across the team on ${label(SEL,{weekday:'short',day:'numeric',month:'short'})}.`;
-  if (lead && lead.v) lede += ` ${lead.p.b.short} has the most visits (${lead.v}).`;
-  if (noVisits.length) lede += ` ${noVisits.join(' and ')} ${noVisits.length > 1 ? 'have' : 'has'} no visits booked.`;
+  let lede = `${day.length} booking${day.length === 1 ? '' : 's'} across the team on ${dlabel(SEL)}.`;
+  if (lead && lead.v) lede += ` ${lead.p.b.short} leads with ${lead.v} visit${lead.v === 1 ? '' : 's'}.`;
+  if (noVisits.length) lede += ` ${noVisits.join(' and ')} ${noVisits.length > 1 ? 'are' : 'is'} on planning or calls, with no visits.`;
   if (noneBooked.length) lede += ` ${noneBooked.join(' and ')} ${noneBooked.length > 1 ? 'have' : 'has'} nothing booked.`;
 
   // timeline bounds
@@ -182,7 +198,7 @@ function render(){
   <div class="top">
     <div>
       <p class="eyebrow">DDL Group · BDM calendars · GoHighLevel</p>
-      <h1>BDM Field Day — ${esc(label(SEL,{weekday:'short',day:'numeric',month:'short'}))}${isToday ? ' (today)' : ''}</h1>
+      <h1>BDM Field Day — ${esc(dlabel(SEL))}${isToday ? ' (today)' : ''}</h1>
       <p class="lede">${esc(lede)}</p>
     </div>
     <div class="days" role="tablist">
@@ -201,7 +217,7 @@ function render(){
 
   <section>
     <h2>Where each BDM is</h2>
-    <p class="sub">${isToday ? 'Live against the clock (Melbourne/Sydney time) on today; a day summary for other days.' : 'A summary of the day’s calendar.'}</p>
+    <p class="sub">Live against the clock (Sydney/Melbourne time) on today; a day summary for other days.</p>
     <div class="cards">${per.map(p => card(p.b, p.list, isToday, nowMin)).join('')}</div>
   </section>
 
@@ -222,7 +238,7 @@ function render(){
   <div class="two">
     <section>
       <h2>How the week is spent</h2>
-      <p class="sub">Bookings ${esc(label(week[0],{weekday:'short',day:'numeric'}))} – ${esc(label(week[4],{weekday:'short',day:'numeric',month:'short'}))} by type.</p>
+      <p class="sub">Bookings ${esc(label(week[0],{weekday:'short',day:'numeric'}))} – ${esc(dlabel(week[4]))} by type.</p>
       <div class="panel wk">
         ${BDMS.map(b => { const l = wk.filter(r => r.bdm === b.name); return `<div class="row"><div class="lab">${esc(b.name)}</div>
           <div class="stack" style="flex:0 0 calc((100% - 150px) * ${l.length / wkMax})">${CATS.map(c => { const n = l.filter(r => r.cat === c.id).length; return n ? `<div data-tip="${esc(b.short + ': ' + n + ' ' + c.label)}" style="flex:${n};background:${c.color}">${n}</div>` : ''; }).join('')}</div>
@@ -231,7 +247,7 @@ function render(){
       </div>
     </section>
     <section>
-      <h2>Bookings on ${esc(label(SEL,{weekday:'short',day:'numeric',month:'short'}))}</h2>
+      <h2>Bookings on ${esc(dlabel(SEL))}</h2>
       <p class="sub">In time order.</p>
       <div class="panel" style="padding:6px 8px">
         ${day.length ? `<table><thead><tr><th>Time</th><th>BDM</th><th>Booking</th><th>Type</th></tr></thead><tbody>
@@ -263,20 +279,20 @@ function card(b, list, isToday, nowMin){
   const visits = list.filter(r => r.visit).length;
   let pill, l1 = '', l2 = '';
   if (!list.length){ pill = '<span class="pill none"><i></i>Nothing booked</span>'; l1 = 'No calendar bookings for this day.'; }
-  else if (!isToday){ pill = `<span class="pill"><i></i>${list.length} booking${list.length>1?'s':''}</span>`; l1 = `${clock(list[0].sm)} – ${clock(Math.max(...list.map(r => r.em)))}`; l2 = [...new Set(list.map(r => CAT[r.cat].label))].join(' · '); }
+  else if (!isToday){ pill = `<span class="pill"><i></i>${list.length} booking${list.length>1?'s':''}</span>`; l1 = `${clock(list[0].sm)} – ${clock(Math.max(...list.map(r => r.em)))}`; l2 = [...new Set(list.map(r => r.act))].join(' · '); }
   else {
     const cur = list.find(r => r.sm <= nowMin && r.em > nowMin), next = list.find(r => r.sm > nowMin);
-    if (nowMin < list[0].sm){ pill = '<span class="pill"><i></i>Day not started</span>'; l1 = `First booking at ${clock(list[0].sm)}`; l2 = `Next: ${list[0].name} at ${clock(list[0].sm)}`; }
+    if (nowMin < list[0].sm){ pill = '<span class="pill wait"><i></i>Day not started</span>'; l1 = `First booking at ${clock(list[0].sm)}`; l2 = `Next: ${list[0].name} at ${clock(list[0].sm)}`; }
     else if (cur){ pill = `<span class="pill ${cur.visit ? 'live' : 'away'}"><i></i>Booked now</span>`; l1 = cur.name; l2 = next ? `Next: ${next.name} at ${clock(next.sm)}` : `Until ${clock(cur.em)}`; }
     else if (next){ pill = '<span class="pill"><i></i>Between bookings</span>'; l1 = `Next: ${next.name}`; l2 = `at ${clock(next.sm)}`; }
     else { pill = '<span class="pill"><i></i>Day finished</span>'; l1 = `Last booking ended ${clock(Math.max(...list.map(r => r.em)))}`; }
   }
-  const past = isToday ? list.filter(r => r.em <= nowMin).length : 0;
+  const nowMs = Date.now();
+  const past = list.filter(r => r.e.getTime() <= nowMs).length;
   const pctDone = list.length ? Math.round(past / list.length * 100) : 0;
   return `<div class="card"><div class="who"><div class="av" style="background:${b.color}">${ini}</div><div><div class="nm">${esc(b.name)}</div><div class="ter">${esc(b.territory)}</div></div></div>
     ${pill}<div class="line1">${esc(l1)}</div><div class="line2">${esc(l2)}</div>
-    ${isToday ? `<div class="prog"><b style="width:${pctDone}%"></b></div><div class="foot"><span>${past} of ${list.length} done</span><span>${hrs(booked)} h booked</span></div>`
-              : `<div class="foot" style="margin-top:12px"><span>${visits} visit${visits===1?'':'s'}</span><span>${hrs(booked)} h booked</span></div>`}
+    ${list.length ? `<div class="prog"><b style="width:${pctDone}%;background:${b.color}"></b></div><div class="foot"><span>${past} of ${list.length} done</span><span>${hrs(booked)} h booked</span></div>` : ''}
   </div>`;
 }
 function wireTips(day){
